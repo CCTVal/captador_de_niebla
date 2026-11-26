@@ -6,25 +6,26 @@ parser = argparse.ArgumentParser(description='Send commands to the fog collector
 parser.add_argument('--command', '-c', type=str, default='a0', help='Command to send')
 args = parser.parse_args()
 
+app_url = "https://script.google.com/macros/s/AKfycbxG4xB8rYXq6UHpzCYwCgL0JGKAtTumAcW7BrPvDQ4CLV810WdNlldrvt9jx8VBJVI/exec"
 
 
-app_url = "https://script.google.com/macros/s/AKfycbwf_blUG7O2HibXesAXbvZQFV_8ROBzlkKt1guNlafKQM3Ek5Ea8prQjpnqgqFm7Y4/exec"
+def send_command(command):
+    form_data = {
+        "command": command
+    }
+    try:
+        headers = {'Content-Type': 'application/json'}
 
-form_data = {
-    "command": args.command
-}
+        response = requests.post(app_url, data=json.dumps(form_data), headers=headers)
+        if response.status_code == 200:
+            pass
+            print("Form submitted successfully!")
+            print(response.text)
+        else:
+            pass
+            print(f"Failed to submit. Status code: {response.status_code}")
+    except Exception as e:
+        print(f"An error occurred: {e}")
 
-# 3. Send the POST request to submit the form
-try:
-    headers = {'Content-Type': 'application/json'}
-
-    response = requests.post(app_url, data=json.dumps(form_data), headers=headers)
-    if response.status_code == 200:
-        pass
-        print("Form submitted successfully!")
-        print(response.text)
-    else:
-        pass
-        print(f"Failed to submit. Status code: {response.status_code}")
-except Exception as e:
-    print(f"An error occurred: {e}")
+if __name__ == "__main__":
+    send_command(args.command)
