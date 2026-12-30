@@ -6,7 +6,7 @@ parser = argparse.ArgumentParser(description='Send commands to the fog collector
 parser.add_argument('--command', '-c', type=str, default='a0', help='Command to send')
 args = parser.parse_args()
 
-app_url = "https://script.google.com/macros/s/AKfycbxG4xB8rYXq6UHpzCYwCgL0JGKAtTumAcW7BrPvDQ4CLV810WdNlldrvt9jx8VBJVI/exec"
+app_url = "https://script.google.com/macros/s/AKfycbxLwJWFifMBoFxLQ3CpaTCPJCXq7AErtbsUxq13zqRxHZmS9ttqf0whZR83bkGZHx8/exec"
 
 
 def send_command(command):

@@ -12,13 +12,16 @@ import json
 
 parser = argparse.ArgumentParser(description='Get data from Arduino')
 parser.add_argument('--port', type=str, default='COM3', help='Serial port to use')
+parser.add_argument('--ps_port', type=str, default='COM4', help='Serial port to use for power supply')
 parser.add_argument('--baudrate', type=int, default=9600, help='Baud rate')
 parser.add_argument('--output', type=str, default="data.log", help='Output file name')
 args = parser.parse_args()
 
 OUTPUT_FILE = Path() / args.output
 
-app_url = "https://script.google.com/macros/s/AKfycbxG4xB8rYXq6UHpzCYwCgL0JGKAtTumAcW7BrPvDQ4CLV810WdNlldrvt9jx8VBJVI/exec"
+app_url = "https://script.google.com/macros/s/AKfycbxLwJWFifMBoFxLQ3CpaTCPJCXq7AErtbsUxq13zqRxHZmS9ttqf0whZR83bkGZHx8/exec"
+
+obteniendo_datos_ps = True
 
 # 3. Send the POST request to submit the form
 def get_command():
@@ -62,7 +65,7 @@ def log(data):
 form_url = "https://docs.google.com/forms/d/e/1FAIpQLSeJTZJz0i330oJXzWOcL5ylCoET-GqAbhNkpQ2_cJCoz-1h2A/formResponse"
 def send_to_cloud(data):
     form_data = {
-        "entry.693341891": data
+        "entry.693341891": data,
         #"dlut": "1795546485044",
         #"fvv": "1",
         #"fbzx": "8219195604761617326"
@@ -81,6 +84,31 @@ def send_to_cloud(data):
     except Exception as e:
         print(f"An error occurred: {e}")
 
+def send_ps_data(data):
+    try:
+        headers = {'Content-Type': 'application/json'}
+        response = requests.post(app_url, data=json.dumps({"ps_message": data}), headers=headers)
+        if response.status_code == 200:
+            pass
+            print("Form submitted successfully!")
+            #print(response.text)
+        else:
+            pass
+            print(f"Failed to submit. Status code: {response.status_code}")
+    except Exception as e:
+        print(f"An error occurred: {e}")
+    return command
+
+def send_to_ps(command, ser):
+    try:
+        ser.write(command.encode('utf-8'))
+        data = ser.readline().decode('utf-8').strip()
+        print(f"Response from power supply: {data}")
+        return(data)
+    except serial.SerialException as error:
+        log(f"Serial connection error: {error}")
+        return
+
 def main():
     try:
         with serial.Serial(
@@ -88,28 +116,42 @@ def main():
             baudrate=args.baudrate,
             timeout=1
         ) as ser:
-            time.sleep(2)  # Wait for the serial connection to initialize
+            with serial.Serial(
+                port=args.port,
+                baudrate=args.baudrate,
+                timeout=1
+            ) as ps_ser:
+                time.sleep(2)  # Wait for the serial connection to initialize
 
-            file_exists = OUTPUT_FILE.exists() and OUTPUT_FILE.stat().st_size > 0
+                file_exists = OUTPUT_FILE.exists() and OUTPUT_FILE.stat().st_size > 0
 
-            with OUTPUT_FILE.open("w", newline="\n", encoding="utf-8") as f:
-                writer = csv.writer(f)
-                # Write header if this is a new file
-                if not file_exists:
-                    writer.writerow(["Timestamp", "Arduino Data"])
-                    f.flush()
-                print(f"Logging data to: {OUTPUT_FILE}")
-                
-                while True:
-                    # ser.send(b'a1') # a2;a3;s0;s1;<else>
-                    command = get_command()
-                    if command:
-                        ser.write(command.encode('utf-8'))
-                    data = ser.readline().decode('utf-8').strip()
-                    if not data:
-                        continue
-                    log(data)
-                    send_to_cloud(data)
+                with OUTPUT_FILE.open("w", newline="\n", encoding="utf-8") as f:
+                    writer = csv.writer(f)
+                    # Write header if this is a new file
+                    if not file_exists:
+                        writer.writerow(["Timestamp", "Arduino Data"])
+                        f.flush()
+                    print(f"Logging data to: {OUTPUT_FILE}")
+                    data = ""
+                    while True:
+                        # ser.send(b'a1') # a2;a3;s0;s1;<else>
+                        command = get_command()
+                        if command:
+                            if(command.startswith("PS:")):
+                                ps_answer = send_to_ps(command[3:], ps_ser)
+                                send_ps_data(ps_answer)
+                            else:
+                                ps_answer = ""
+                                ser.write(command.encode('utf-8'))
+                                data = ser.readline().decode('utf-8').strip()
+                        if not data:
+                            continue
+                        log(data)
+                        send_to_cloud(data[:-1] + ":" + ps_answer + data[-1:])
+
+                        if obteniendo_datos_ps:
+                            send_ps_data(ser.readline().decode('utf-8').strip())
+                        
     except KeyboardInterrupt:
         print("Exiting...")
     except serial.SerialException as error:
