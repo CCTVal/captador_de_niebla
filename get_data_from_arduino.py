@@ -21,7 +21,6 @@ OUTPUT_FILE = Path() / args.output
 
 app_url = "https://script.google.com/macros/s/AKfycbxLwJWFifMBoFxLQ3CpaTCPJCXq7AErtbsUxq13zqRxHZmS9ttqf0whZR83bkGZHx8/exec"
 
-obteniendo_datos_ps = True
 
 # 3. Send the POST request to submit the form
 def get_command():
@@ -29,8 +28,7 @@ def get_command():
         response = requests.get(app_url)
         if response.status_code == 200:
             pass
-            print("Form submitted successfully!")
-            print(response.text)
+            print("GET completed successfully!")
         else:
             pass
             print(f"Failed to submit. Status code: {response.status_code}")
@@ -85,6 +83,7 @@ def send_to_cloud(data):
         print(f"An error occurred: {e}")
 
 def send_ps_data(data):
+    print("[send ps data]")
     try:
         headers = {'Content-Type': 'application/json'}
         response = requests.post(app_url, data=json.dumps({"ps_message": data}), headers=headers)
@@ -92,12 +91,13 @@ def send_ps_data(data):
             pass
             print("Form submitted successfully!")
             #print(response.text)
+            return True
         else:
-            pass
             print(f"Failed to submit. Status code: {response.status_code}")
     except Exception as e:
         print(f"An error occurred: {e}")
-    return command
+        return False
+    return False
 
 def send_to_ps(command, ser):
     try:
@@ -132,25 +132,26 @@ def main():
                         writer.writerow(["Timestamp", "Arduino Data"])
                         f.flush()
                     print(f"Logging data to: {OUTPUT_FILE}")
-                    data = ""
+                    obteniendo_datos_ps = True
                     while True:
+                        data = ""
                         # ser.send(b'a1') # a2;a3;s0;s1;<else>
                         command = get_command()
                         if command:
                             if(command.startswith("PS:")):
                                 ps_answer = send_to_ps(command[3:], ps_ser)
                                 send_ps_data(ps_answer)
+                                if(command[3] == 'p'):
+                                    obteniendo_datos_ps = not obteniendo_datos_ps
                             else:
-                                ps_answer = ""
                                 ser.write(command.encode('utf-8'))
-                                data = ser.readline().decode('utf-8').strip()
-                        if not data:
-                            continue
-                        log(data)
-                        send_to_cloud(data[:-1] + ":" + ps_answer + data[-1:])
-
+                        data = ser.readline().decode('utf-8').strip()
+                        if data:
+                            log(data)
+                            send_to_cloud(data)
+                            print("sent to cloud!")
                         if obteniendo_datos_ps:
-                            send_ps_data(ser.readline().decode('utf-8').strip())
+                            send_ps_data(ps_ser.readline().decode('utf-8').strip())
                         
     except KeyboardInterrupt:
         print("Exiting...")
