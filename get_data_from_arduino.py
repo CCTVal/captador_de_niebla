@@ -19,7 +19,7 @@ args = parser.parse_args()
 
 OUTPUT_FILE = Path() / args.output
 
-app_url = "https://script.google.com/macros/s/AKfycbxLwJWFifMBoFxLQ3CpaTCPJCXq7AErtbsUxq13zqRxHZmS9ttqf0whZR83bkGZHx8/exec"
+app_url = "https://script.google.com/macros/s/AKfycbzcMTWAXRFz_Nlaw8TFBaR9yoc6CXm-ZhPy-bQ2YhyQL3GMvC8odwYa_RDX0Vtaj80/exec"
 
 
 # 3. Send the POST request to submit the form

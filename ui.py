@@ -11,10 +11,9 @@ args = parser.parse_args()
 
 root = tk.Tk()
 
-app_url = "https://script.google.com/macros/s/AKfycbxLwJWFifMBoFxLQ3CpaTCPJCXq7AErtbsUxq13zqRxHZmS9ttqf0whZR83bkGZHx8/exec"
+app_url = "https://script.google.com/macros/s/AKfycbzcMTWAXRFz_Nlaw8TFBaR9yoc6CXm-ZhPy-bQ2YhyQL3GMvC8odwYa_RDX0Vtaj80/exec"
 
 def send_command(command):
-    print("send_command")
     form_data = {
         "command": command
     }
@@ -30,7 +29,6 @@ def send_command(command):
         print(f"An error occurred: {e}")
 
 def update_label():
-    print("Update_label")
     global humedad_value, temperatura_value, voltaje_value, corriente_ac_value, corriente_dc_value, estado_reles_value, estado_general_value
     global power_supply_status, power_supply_message
     try:
@@ -62,7 +60,7 @@ def update_label():
     except Exception as e:
         print("error", e)
 
-    root.after(1500, update_label)
+    root.after(2000, update_label)
 
 
 def start_updates():
